@@ -1,0 +1,58 @@
+{
+  "image": "maribong_kern_e55.jpg",
+  "height": 556,
+  "width": 1800,
+  "h_m": 42.0,
+  "peaks": [
+    82,
+    169,
+    251,
+    335,
+    413,
+    492
+  ],
+  "peak_core_norm": [
+    0.4707,
+    1.0,
+    0.9629,
+    0.9579,
+    0.676,
+    0.6575
+  ],
+  "valleys": [
+    123,
+    211,
+    295,
+    375,
+    446
+  ],
+  "valley_raw_norm": [
+    0.2934,
+    0.2382,
+    0.3036,
+    0.3166,
+    0.2382
+  ],
+  "valley_core_norm": [
+    0.115,
+    0.2566,
+    0.2426,
+    0.1762,
+    0.1711
+  ],
+  "crop_meta": {
+    "crop_shape": [
+      720,
+      200
+    ],
+    "line1_band_norm_from_bottom": [
+      0.61,
+      0.81
+    ],
+    "line2_band_norm_from_bottom": [
+      0.195,
+      0.39
+    ],
+    "valley_norm_from_bottom": 0.49
+  }
+}
