@@ -1,0 +1,38 @@
+\section{Conclusion}
+This paper presents a four-stage classical image-processing pipeline for sandhangan-aware text-line
+segmentation of Kawi copper-plate and red-ink estampage inscriptions, combining black-hat/Sauvola binarization,
+core-filtered projection profiles, and anchor-based connected-component reassignment. The pipeline succesfully
+detected the correct number of lines across all 6 inscriptions using one uniform parameter set, averaging
+4.36 s/ plate on CPU. The component-masked strips succesfully kept upper sandhangan and lower pasangan intact
+without neighboring strokes, and morphological black-hat outperformed CLAHE on oxidized copper patina.
+However, copper plates have a distinguished characteristic, namely marks or patches generated from oxidation.
+These in turn causes more binarization merges between neighboring lines, while low-contrast or worn metal areas
+can still break thin strokes into smaller pieces. In addition, global projection profiles assume that text lines
+are roughly horizontal after deskewing. For future work, this pipeline can be extended with strip-wise projection
+profiles to handle curved lines and gradient-based foreground extraction for weathered stone inscriptions. The
+extracted masked line strips can also be used directly as input for a line-level Kawi OCR recognizer as a stepping
+stone toward automated epigraphic transcription.
+
+\section{Appendix}
+The GitHub repository containing the source code for the Python scripts used in this
+paper, as well as the source of several images in this paper, can be accessed \href{https://github.com/nayakazna/kawi-segmentation}{\color{blue} here}.
+The repository also includes detailed instructions on how to run the code.
+
+\section{Acknowledgements}
+I would like to express my heartfelt gratitude to Prof. Dr. Ir. Rinaldi Munir, M.T., my thesis supervisor and lecturer,
+for his guidance throughout journey in the Informatics Engineering program at ITB. Moreover, I would like to also
+present my gratitude to Dr. Edward Ferdian, S.T., B.Sc., M.Sc. as the lecturer of my IF4073 Pemrosesan Citra
+(Image Processing) class for the lectures, materials, and support throughout this semester. Finally, I appreciate
+the open-access collections provided by the British Library, Leiden University Library (Kern Institute), and
+Wikimedia Commons, which made the Kawi inscription images used in this study publicly available.
+
+\input{sections/biblio}
+
+\section*{Statement}
+I hereby declare that the work presented in this paper is entirely my own. It is not a copy, translation, or adaptation of any other author's work, and it does not constitute plagiarism.
+
+\begin{flushright}
+    Bandung, December 20\textsuperscript{th}, 2026 \\
+    \includegraphics[width=0.35\linewidth]{figures/ttd.png}\\
+    Z. Nayaka Athadiansyah -- 13523094
+\end{flushright}
