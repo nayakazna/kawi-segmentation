@@ -1,0 +1,187 @@
+Theoretical Foundation
+
+Kawi Script Geometry and Inscription Media
+
+Kawi is a Brāhmī-derived abugida used in Java and Maritime Southeast Asia from the 8th to the 15th century, and it is encoded in Unicode 15.0 at U+11F00-U+11F5F. Each base consonant (aksara) has an inherent vowel a, which can be changed or muted using diacritical marks (sandhangan). Consonant clusters are written by putting a stacked consonant (pasangan) under the previous one, as can be seen in svasti and Indra in Table 1.
+
+Unlike printed Latin text, a line of Kawi is divided into three vertical zones:
+
+- Core zone: base consonants and independent vowels forming the main horizontal band.
+
+- Upper zone: above-base sandhangan (wulu, pepet, anusvara, candrabindu, repha), which are often separated from their base consonant.
+
+- Lower zone: below-base vowel signs (suku, cakra keret) and stacked pasangan going downward into the gap between lines.
+
+Table 1 shows the main sandhangan by name and spatial zone. Because lower pasangan from line k and upper sandhangan from line k+1 often appear in the same vertical area (Fig. 1), a straight horizontal cut easily slices tall glyphs or puts floating diacritics in the wrong line.
+
+Inscription images also look very different depending on the physical medium and how they are recorded. Stone inscriptions have shallow carvings with low contrast and rough surface wear. Metal plates (bronze or copper) keep sharper carved grooves, but oxidation (patina), bent surfaces, and glare cause uneven lighting. On the other hand, paper estampages (inked rubbings) cover the raised surface in black or colored ink while leaving the grooves un-inked. This makes the text easier to read, but it often flips foreground and background brightness and leaves bright paper margins around the inked area.
+
+Color Space Representation and Morphological Background Normalization
+
+When strokes and background differ mostly in color rather than brightness, such as cream un-inked strokes on colored rubbing ink, normal RGB-to-grayscale conversion turns both into similar gray levels. The CIELAB color space separates lightness (L*) from two color axes: a* (green-red) and b* (blue-yellow). Taking the color channel that matches the ink color keeps stroke contrast strong and maps un-inked strokes to dark values on a bright background, matching the polarity of dark-groove metal plates.
+
+Even in one channel, uneven lighting, patina, and faded ink make raw intensity hard to threshold. Grayscale morphology helps separate narrow carved strokes from broad background changes. For a grayscale image I(x,y) and a flat disk structuring element Sr of radius r, grayscale dilation (+) and erosion (-) are defined as
+
+Dilation makes bright regions bigger and fills dark grooves narrower than Sr, while erosion shrinks bright regions and makes dark grooves wider (Fig. 1). Doing dilation followed by erosion gives morphological closing:
+
+Closing fills narrow dark strokes while keeping outer boundaries, which estimates the smooth background (Fig. 1). Subtracting the original image gives the morphological black-hat transform:
+
+Because I • Sr >= I, Ibh(x,y) removes slow background changes to near zero and leaves narrow dark strokes as positive peaks.
+
+Local Adaptive Thresholding
+
+In order to separate foreground strokes from the background, binarization is needed. Otsu's method picks one global threshold TOtsu that maximizes the between-class variance sigmaB2(T) of the intensity histogram. This works well for coarse region-of-interest (ROI) separation, such as separating a plate or inked sheet from its margin, but it is not good enough for strokes when lighting changes across the surface (Fig. 1).
+
+Sauvola's local adaptive thresholding computes a per-pixel cutoff T(x,y) inside a w x w window Omegaw centered at (x,y):
+
+where R is the dynamic range of sigmaw and k in (0,1) controls sensitivity. In flat background areas (sigmaw << R), T(x,y) drops below muw(x,y) and reduces noise; near strokes (sigmaw R), T(x,y) rises toward muw(x,y) to capture the stroke (Fig. 1). A pixel becomes foreground (B(x,y)=1) when Ienh(x,y) < T(x,y).
+
+Horizontal Projection Profiles, Gaussian Smoothing, and Core-Filtered HPP
+
+For a binary image B(x,y) in 0,1 of size H x W rotated by angle theta, the Horizontal Projection Profile (HPP) sums foreground pixels in each row:
+
+Horizontal text lines group foreground pixels into tall peaks separated by deep valleys, while tilt blurs the rows and makes the curve flatter. Because of this, maximizing profile variance finds the global skew angle theta*:
+
+where Htheta is the mean row sum.
+
+On Kawi inscriptions, floating sandhangan, lower pasangan, and cross-line touching blobs fill the valleys between lines and create extra peaks in the raw HPP, a known issue in Southeast Asian Brahmic manuscripts. To reduce these effects before finding peaks, a core-filtered HPP Hcore(y) sums only components whose height hi lies inside a core-glyph range around the base-glyph height hm:
+
+Removing small diacritics (hi < alphamin hm) and tall multi-line blobs (hi > alphamax hm) makes the main aksara bands clearer. Convolving Hcore(y) with a 1D Gaussian kernel removes small pixel noise:
+
+Fig. 1 shows a snippet of Prasasti Maribong (KERN E55) aligned with both profiles. Filtering and smoothing remove the diacritic ripples from the raw HPP and leave six clear peaks and five valleys.
+
+Connected-Component Analysis and Neighborhood Connectivity
+
+Cutting a binary image with horizontal lines breaks glyphs that cross a valley. Instead, Connected-Component Labeling (CCL) groups touching foreground pixels into separate groups C = c1,..., cN, so each aksara, sandhangan, or pasangan can be assigned as one object.
+
+Neighbors around a pixel p = (x,y) are defined using the 4-neighborhood or 8-neighborhood:
+
+Thin curved Kawi strokes often meet diagonally at pixel corners. Under 4-connectivity, diagonal steps split one curve into broken pieces, while 8-connectivity keeps the stroke connected (Fig. 1).
+
+Each 8-connected component ci in C is represented by its bounding box [xi,1, xi,2] x [yi,1, yi,2] (width wi = xi,2 - xi,1, height hi = yi,2 - yi,1), pixel area Ai = |ci|, and centroid:
+
+Section 1 uses these values to separate core anchors, split cross-line collisions, and reassign floating sandhangan.
+
+Methodology
+
+The proposed text-line segmentation pipeline runs in four stages using same parameter values across all test images:
+
+- Preprocessing and binarization: pick the intensity channel, make a convex ROI mask, normalize lighting with black-hat filtering, and binarize using Sauvola's method.
+
+- Global deskewing: rotate the binary image to maximize HPP variance.
+
+- Core-line localization: estimate base-glyph height hm, compute the core-filtered smoothed HPP, and get line core bands and valleys.
+
+- Sandhangan-aware CC reassignment: split tall cross-line collisions, lock core anchors, reassign floating inter-line components using anchor geometry, and extract masked line strips.
+
+Dataset and Scale Normalization
+
+We test the method on six publicly available Kawi inscriptions with 54 text lines in total, split evenly between three copper plates and three red-ink estampages (Table 1). Copper plates have metallic patina, glare, and dark carved grooves, while the Leiden Kern Institute rubbings have cream strokes on red-ochre ink with pale paper margins and long Majapahit diacritics.
+
+Since the raw image widths range from 1,895 px to 3,840 px, images wider than Wmax = 1800 px are resized down using area interpolation while keeping the aspect ratio fixed. This makes structuring-element sizes and local thresholding windows consistent across all images.
+
+Stage 1: Media-Aware ROI and Adaptive Binarization
+
+Each image is first turned into a single channel I0(x,y) in [0,1] with dark strokes on a bright background. Copper plates use standard luminance grayscale, while red-ink estampages use the CIELAB a* channel, where red ink has high values and cream strokes have low values.
+
+Both media have extra borders (studio backdrops or pale paper frames) that can cause false projection peaks. On rubbings, wide white strokes can also break the inked area into separate bands, while dark copper patina can look like a dark backdrop. In order to extract a complete interior mask MROI, we compute a coarse plate mask (Otsu thresholding on a* for rubbings; corner-background brightness difference, saturation difference, and Sobel gradient magnitude for copper plates), fill small gaps with a 51 x 51 structuring element, take the convex hull of the largest region, and erode inward by e = max(12,floor( 0.022min(H,W))) px to remove plate edges and uneven ink borders.
+
+Pixels outside MROI are filled with the interior median intensity of I0 before filtering to prevent border artifacts. After Gaussian smoothing (sigmap = 0.8 px), we apply the morphological black-hat transform Equation (1) with disk radius r = 12 px, normalize Ibh by its 99.5th percentile inside MROI, and invert it to Ienh = 1 - norm(Ibh). Black-hat filtering is chosen over CLAHE because CLAHE makes dark copper patina stronger and turns it into large foreground blobs.
+
+Next, we binarize Ienh inside MROI using Sauvola thresholding Equation (1)-Equation (1) with w = 45 px, k = 0.25, and R set to the 99th percentile of sigmaw inside MROI. Noise cleanup removes very small noise dots (Ai < 12 px) and very large blobs touching the border (exceeding 30% of image width or height, or 3% of ROI area), so small anusvara dots and glyphs near plate edges are kept.
+
+Stages 2 and 3: Deskewing and Core-Line Localization
+
+Deskewing. Global skew is estimated on B by maximizing HPP variance Equation (1) in two passes: a coarse search over [-5 deg, +5 deg] at 0.5 deg steps, followed by a fine search within +/- 0.5 deg at 0.1 deg steps. Rotating B and the input image by theta* gives deskewed B* and I*.
+
+Base-Glyph Height (hm). After 8-connected component labeling on B*, a plain median height gets pulled down when small sandhangan outnumber base consonants, while merged blobs pull a mean upward. We filter to single-glyph-scale components (Ai >= 20, hi < 0.18H, wi < 0.15W), sort by height h(1) <=... <= h(M), and take the area-weighted median:
+
+Because base consonants make up most of the foreground area, Equation (1) gives a stable estimate of core glyph height.
+
+Core Bands and Valleys. The core subset Cbody is built via Equation (1) with alphamin = 0.45, alphamax = 1.65, and wi < 0.25W. Average line spacing Delta y is taken from the first non-zero autocorrelation peak of a lightly smoothed raw HPP within lag [1.10 hm, 4.0 hm]. To avoid over-smoothing tightly spaced plates like 17-line Kwak I, the Gaussian smoothing scale in Equation (1) is bounded by both hm and Delta y:
+
+Peaks y1 <... < yK of H(y) are found using minimum distance 0.62 Delta y and minimum prominence and height 0.15maxH. Each core band [yktop, ykbot] is set to the half-maximum width of peak yk, clamped to yk +/- min(0.48 hm, 0.30 Delta y), and each valley is vk = argminy in [yk, yk+1] H(y).
+
+Stage 4: Sandhangan-Aware CC Reassignment and Masked Extraction
+
+All foreground components in C are put back and grouped into three roles (Algorithm 1).
+
+1) Cross-Line Touching Components (Local Split). A component ci is marked as a vertical collision only if hi > 1.65 hm and it crosses into two neighboring core bands (yi,1 < ykbot and yi,2 > yk+1top), such as a lower pasangan touching the wulu below it. Inside the valley window Wk around vk, we compute the local row sum hci(y) of ci alone and cut it with a 2-pixel horizontal slit at its narrowest row:
+
+with gamma = 0.25, then re-label the resulting pieces. Tall glyphs that do not cross into a neighboring core band are left uncut.
+
+2) Core Anchor Classification (Ak). A component ci is assigned directly to line k as a core anchor (ci in Ak) if cy,i in [yktop, ykbot] or its vertical overlap with band k satisfies
+
+Locking all core aksara into Ak first stops horizontal-overlap scoring from pulling a base consonant vertically toward a neighboring line, since neighboring consonants on the same line do not overlap horizontally.
+
+3) Floating Sandhangan and Detached Pasangan Reassignment. Remaining components ci in Cfloat sit in the gap between two neighboring lines m in k, k+1 (or outside line 1 / line K). Nearest-centerline assignment (|cy,i - ym|) often puts hanging pasangan in the wrong line when their centroids sit closer to yk+1 than yk. Instead, we match ci to its closest vertically aligned host anchor using edge-to-edge vertical gap and horizontal overlap (Fig. 1).
+
+For each anchor a in Am within horizontal range |cx,i - cx,a| <= 2.5 hm, we compute the edge-to-edge vertical gap gv, horizontal overlap ovx, and normalized horizontal gap gx:
+
+The pairwise association cost and assigned line l*(ci) are
+
+with (wv, wx, wc) = (1.0, 0.7, 0.1), which gives more weight to vertical distance and horizontal host alignment than to centroid alignment.
+
+4) Component-Masked Line Extraction. Simple rectangular crops still pick up parts of strokes from neighboring lines. For each line k, we instead take the bounding box with small padding around its assigned mask Mk = unionl(ci)=k ci from I* and replace slightly dilated (3x 3) pixels from other lines Mj != k with the local median background color.
+
+Baselines and Evaluation Protocol
+
+We compare between three segmentation methods on the same deskewed binary masks B* from Stages 1-3:
+
+- Baseline 1 (Naive HPP): straight horizontal cuts at valleys vk.
+
+- Baseline 2 (HPP + Centroid CC): whole-component assignment to the nearest peak argmink |cy,i - yk|.
+
+- Proposed (Sandhangan-Aware CC + 2A Split): Stage 4 reassignment and masked extraction (Algorithm 1).
+
+We check four metrics across the six inscriptions: (i) line count accuracy (K versus ground-truth KGT), (ii) glyph-slicing rate (components crossed by straight cuts yi,1 < vk < yi,2 versus targeted 2A splits), (iii) reassignment difference (floating components assigned differently from Baseline 2), and (iv) visual check of extracted masked line strips to see if sandhangan are kept and neighboring strokes are removed.
+
+Results and Discussion
+
+All experiments are run on CPU (Intel Core i5-1145G7, Python 3.12, OpenCV 5.1, SciPy 1.18) using the same parameter configuration explained in Section 1. Table 1 showed the quantitative results across all six inscriptions.
+
+Line Detection Accuracy and Glyph Preservation
+
+The core-filtered HPP detector found the exact number of lines on every test image, detecting 54 out of 54 lines (100%) across both copper plates and red-ink estampages. Fig. 1 shows the full color-coded segmentation on the two densest inscriptions, Laguna (10 lines) and Kwak I (17 lines). Limiting sigmah by both hm and average line spacing Delta y in Equation (1) stopped peaks from merging on Kwak I, while the eroded convex ROI removed false peaks at the bottom edge of Laguna.
+
+The main problem with straight valley cutting can be seen in the Naive Sliced column of Table 1. Across the six inscriptions, straight horizontal cuts at vk cut through 1,912 of 10,063 connected components (19.0%), reaching 26.9% on Kwak I where the space between lines is smallest. Working on connected components and only cutting tall blobs that enter two core bands reduced cut components by 95.5%, down to 86 local 2A splits (0.85%).
+
+Fig. 1 compares extracted strips from Naive HPP against the proposed masked output on both media. On Pabuharan line 2 (copper), straight valley cuts cut off upper wulu/pepet marks and lower stacked pasangan, while leaving pieces of line 1 along the top edge. On Maribong line 3 (estampage), naive cuts cut off long decorative strokes and the lower tail on the right. Component-masked extraction keeps these diacritics intact and removes strokes from neighboring lines.
+
+Sandhangan Reassignment Versus Centroid Assignment
+
+Comparing Baseline 2 (nearest-centroid CC) with the anchor-association cost Equation (1) shows that 1,233 floating components (12.3% of all CCs) changed their line assignment. Fig. 1 zooms into a dense three-line crop of Prasasti Maribong where two kinds of fixes happen:
+
+- Fixing hanging pasangan: In the upper dashed box, a detached subjoined component under line 2 (green) has a centroid closer to line 3's peak, so Baseline 2 puts it in line 3 (blue). Anchor-association scoring Equation (1) gets a small edge-to-edge gap gv and full horizontal overlap with its host consonant above, moving it back to line 2.
+
+- Separating vertical collisions: In the lower-right dashed box, a tall glyph in line 4 (orange) touches a diacritic rising from line 5 (purple). Because Baseline 2 never splits touching blobs, it puts the entire line 4 character into line 5. Module 2A makes a local cut at the narrowest valley row (yellow line), returning the base glyph to line 4 while keeping line 5's diacritic intact.
+
+Average runtime is 4.36 s per plate on CPU, ranging from 1.34 s on 6-line plates to 10.72 s on the 17-line Kwak I image, which is mostly spent on the rotation search in Stage 2.
+
+Preprocessing Trade-Offs and Limitations
+
+During testing, using CLAHE instead of morphological black-hat normalization in Stage 1 made binarization worse on oxidized copper plates. As can be seen in Fig. 1, CLAHE turned dark patina patches on Pabuharan into large foreground blobs that connected neighboring lines, increasing hm and dropping detected line counts to 1/6 on Pabuharan and 3/6 on Sobhāmṛta. Black-hat filtering removed slow patina changes while keeping narrow grooves, getting 6/6 lines on both plates.
+
+From visual inspection of the test set, three practical limitation still remains:
+
+- Patina-induced vertical bridges: Heavy oxidation along the edges of Sobhāmṛta causes more binarization merging across neighboring lines, giving the highest 2A split rate in the dataset (2.50%).
+
+- Stroke breaking on worn areas: On low-contrast or rippled metal areas (like the left side of Laguna), thin strokes sometimes break into small pieces. Pieces inside a core band still lock correctly as anchors, though detached pieces near a valley can still be misassigned.
+
+- Straight-line and media assumptions: Global HPP assumes text lines are roughly horizontal after deskewing. Inscriptions with curved text lines, as well as worn stone carvings under angled lighting, are outside the current scope and would need strip-wise projection profiles and gradient-based foreground extraction.
+
+Conclusion
+
+This paper presents a four-stage classical image-processing pipeline for sandhangan-aware text-line segmentation of Kawi copper-plate and red-ink estampage inscriptions, combining black-hat/Sauvola binarization, core-filtered projection profiles, and anchor-based connected-component reassignment. The pipeline succesfully detected the correct number of lines across all 6 inscriptions using one uniform parameter set, averaging 4.36 s/ plate on CPU. The component-masked strips succesfully kept upper sandhangan and lower pasangan intact without neighboring strokes, and morphological black-hat outperformed CLAHE on oxidized copper patina. However, copper plates have a distinguished characteristic, namely marks or patches generated from oxidation. These in turn causes more binarization merges between neighboring lines, while low-contrast or worn metal areas can still break thin strokes into smaller pieces. In addition, global projection profiles assume that text lines are roughly horizontal after deskewing. For future work, this pipeline can be extended with strip-wise projection profiles to handle curved lines and gradient-based foreground extraction for weathered stone inscriptions. The extracted masked line strips can also be used directly as input for a line-level Kawi OCR recognizer as a stepping stone toward automated epigraphic transcription.
+
+Appendix
+
+The GitHub repository containing the source code for the Python scripts used in this paper, as well as the source of several images in this paper, can be accessed here. The repository also includes detailed instructions on how to run the code.
+
+Acknowledgements
+
+I would like to express my heartfelt gratitude to Prof. Dr. Ir. Rinaldi Munir, M.T., my thesis supervisor and lecturer, for his guidance throughout journey in the Informatics Engineering program at ITB. Moreover, I would like to also present my gratitude to Dr. Edward Ferdian, S.T., B.Sc., M.Sc. as the lecturer of my IF4073 Pemrosesan Citra (Image Processing) class for the lectures, materials, and support throughout this semester. Finally, I appreciate the open-access collections provided by the British Library, Leiden University Library (Kern Institute), and Wikimedia Commons, which made the Kawi inscription images used in this study publicly available.
+
+Statement
+
+I hereby declare that the work presented in this paper is entirely my own. It is not a copy, translation, or adaptation of any other author's work, and it does not constitute plagiarism.
