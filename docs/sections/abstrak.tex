@@ -1,0 +1,7 @@
+\begin{abstract}
+Reading Kawi (Old Javanese) inscriptions still depends on epigraphists, and clean text-line strips can help with manual reading as well as line-based recognition models. However, Kawi characters carry marks above and below the main letter (\emph{sandhangan} and stacked \emph{pasangan}) that often overlap between neighboring lines, so basic horizontal projection-profile cutting frequently slices glyphs or assigns diacritics to the wrong line. In this paper, we present a four-stage classical image-processing pipeline for sandhangan-aware text-line segmentation: (1)~media-aware channel selection, convex ROI masking, morphological black-hat normalization, and Sauvola binarization; (2)~global deskewing using projection-profile variance; (3)~core-line localization via size-filtered projection profiles; and (4)~connected-component reassignment with optional local splitting for touching glyphs. Evaluated on six publicly available Kawi inscriptions (three copper plates and three red-ink \emph{estampages}, 54 lines in total) using one uniform parameter set, the pipeline detected 54/54 lines (100\%) with an average runtime of 4.36~s per plate on CPU. Compared to straight valley cuts, component-level reassignment reduced cut components from 19.0\% to 0.85\% while keeping upper \emph{sandhangan} and lower \emph{pasangan} intact.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Kawi inscription, text-line segmentation, projection profile, connected-component analysis, sandhangan, morphological black-hat, Sauvola thresholding
+\end{IEEEkeywords}
