@@ -1,0 +1,97 @@
+\section{Results and Discussion}
+\label{sec:results}
+
+All experiments are run on CPU (Intel Core i5-1145G7, Python~3.12, OpenCV~5.1, SciPy~1.18) using the same parameter configuration explained in Section~\ref{sec:method}. Table~\ref{tab:results} showed the quantitative results across all six inscriptions.
+
+\begin{table*}[t]
+\centering
+\caption{Quantitative Segmentation Results Across All Six Kawi Inscriptions (Uniform Parameter Configuration)}
+\label{tab:results}
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}l l c c c r r r r r@{}}
+\toprule
+\textbf{Inscription} & \textbf{Media} & \textbf{GT / Det} & \textbf{Skew ($\theta^*$)} & \textbf{$h_m$ (px)} & \textbf{Total CCs} & \textbf{Naive Sliced (\%)} & \textbf{2A Splits (\%)} & \textbf{Diff.\ vs.\ Centroid (\%)} & \textbf{Time (s)} \\
+\midrule
+Pabuharan      & Copper    & 6 / 6   & $-0.10^\circ$ & 40 & 836   & 164 (19.6\%) & 8 (0.96\%)  & 92 (11.0\%)  & 1.64 \\
+Sobh\={a}m\d{r}ta & Copper & 6 / 6   & $+0.20^\circ$ & 29 & 880   & 137 (15.6\%) & 22 (2.50\%) & 116 (13.2\%) & 1.34 \\
+Laguna         & Copper    & 10 / 10 & $-0.30^\circ$ & 53 & 2,306 & 277 (12.0\%) & 14 (0.61\%) & 245 (10.6\%) & 8.29 \\
+\midrule
+Maribong       & Estampage & 6 / 6   & $-0.20^\circ$ & 42 & 917   & 147 (16.0\%) & 8 (0.87\%)  & 99 (10.8\%)  & 1.36 \\
+Airkali        & Estampage & 9 / 9   & $-0.20^\circ$ & 25 & 2,063 & 364 (17.6\%) & 11 (0.53\%) & 166 (8.0\%)  & 2.78 \\
+Kwak~I         & Estampage & 17 / 17 & $-1.00^\circ$ & 50 & 3,061 & 823 (26.9\%) & 23 (0.75\%) & 515 (16.8\%) & 10.72 \\
+\midrule
+\textbf{Total} & \textbf{3 + 3} & \textbf{54 / 54 (100\%)} & --- & --- & \textbf{10,063} & \textbf{1,912 (19.0\%)} & \textbf{86 (0.85\%)} & \textbf{1,233 (12.3\%)} & \textbf{4.36 avg} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/sec4_full_plates.png}
+\caption{Full-plate segmentation results on the two densest inscriptions across both media: (a)~Laguna copperplate (10/10 lines) and (b)~Kwak~I \emph{estampage} (17/17 lines). Colors show assigned lines; yellow lines mark local 2A collision cuts.}
+\label{fig:sec4-full}
+\end{figure*}
+
+% -------------------------------------------------------------------------
+\subsection{Line Detection Accuracy and Glyph Preservation}
+\label{subsec:res-lines}
+
+The core-filtered HPP detector found the exact number of lines on every test image, detecting 54 out of 54 lines (100\%) across both copper plates and red-ink \emph{estampages}. Fig.~\ref{fig:sec4-full} shows the full color-coded segmentation on the two densest inscriptions, Laguna (10 lines) and Kwak~I (17 lines). Limiting $\sigma_h$ by both $h_m$ and average line spacing $\Delta y$ in~\eqref{eq:sigmah} stopped peaks from merging on Kwak~I. The eroded convex ROI also removed false peaks at the bottom edge of Laguna.
+
+The \emph{Naive Sliced} column of Table~\ref{tab:results} counts how many components a straight cut at $v_k$ goes through. Over all six inscriptions it is 1,912 of 10,063 (19.0\%), and on Kwak~I, which has the tightest line spacing, it goes up to 26.9\%. In our pipeline only 86 components (0.85\%) were cut, all of them local 2A splits of tall blobs entering two core bands. That is 95.5\% fewer cut components.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/sec4_strips_compare.png}
+\caption{Extracted text-line strips on copper (Pabuharan, line~2) and \emph{estampage} (Maribong, line~3): (a,~c) straight valley cuts, (b,~d) component-masked extraction.}
+\label{fig:sec4-strips}
+\end{figure*}
+
+Fig.~\ref{fig:sec4-strips} shows strips from Naive HPP and from our masked extraction. In the Pabuharan strip (copper, line~2), the straight cuts remove the tops of \emph{wulu} and \emph{pepet} and the bottoms of stacked \emph{pasangan}, and some pieces of line~1 are still visible along the upper edge. The Maribong strip (\emph{estampage}, line~3) loses its long decorative strokes and the lower tail on the right side. None of these losses appear in the masked strips, and the strokes from neighboring lines are gone.
+
+% -------------------------------------------------------------------------
+\subsection{Sandhangan Reassignment Versus Centroid Assignment}
+\label{subsec:res-reassignment}
+
+Comparing Baseline~2 (nearest-centroid CC) with the anchor-association cost~\eqref{eq:jpair} shows that 1,233 floating components (12.3\% of all CCs) changed their line assignment. Fig.~\ref{fig:sec4-centroid} zooms into a dense three-line crop of Prasasti Maribong where two kinds of fixes happen.
+    
+
+The upper dashed box has a detached subjoined component under line~2 (green). Its centroid is closer to the peak of line~3, and Baseline~2 gives it to line~3 (blue). Under the anchor cost~\eqref{eq:jpair}, its gap $g_v$ to the host consonant above is small and the horizontal overlap is full, so it is moved back to line~2.
+    
+
+In the lower-right box, a tall glyph of line~4 (orange) touches a diacritic that rises from line~5 (purple). Baseline~2 never splits touching blobs, and the whole character ends up in line~5. Module~2A cuts the blob locally at its narrowest row inside the valley (yellow line). After the cut, the base glyph is back in line~4 and the diacritic stays with line~5.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/sec4_centroid_vs_proposed_col.png}
+\caption{Zoomed comparison on Prasasti Maribong (lines~2--4) between (a)~Baseline~2 (nearest-centroid CC) and (b)~the proposed reassignment with local 2A splits (yellow). Dashed boxes mark reassigned components.}
+\label{fig:sec4-centroid}
+\end{figure}
+
+Average runtime is 4.36~s per plate on CPU, ranging from 1.34~s on 6-line plates to 10.72~s on the 17-line Kwak~I image, which is mostly spent on the rotation search in Stage~2.
+
+% -------------------------------------------------------------------------
+\subsection{Preprocessing Trade-Offs and Limitations}
+\label{subsec:res-limits}
+
+During testing, using CLAHE~\cite{zuiderveld1994clahe} instead of morphological black-hat normalization in Stage~1 made binarization worse on oxidized copper plates. In Fig.~\ref{fig:sec4-ablation}, the dark patina patches on Pabuharan become large foreground blobs under CLAHE and connect neighboring lines. This inflates $h_m$, and only 1/6 lines are detected on Pabuharan and 3/6 on Sobh\={a}m\d{r}ta. With black-hat filtering, both plates get 6/6.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/sec4_clahe_vs_blackhat.png}
+\caption{Binarization ablation on a patinated crop of Prasasti Pabuharan (copper). (a)~CLAHE + Sauvola turns oxidation patches into blobs that connect lines; (b)~Black-Hat + Sauvola isolates carved grooves quite well.}
+\label{fig:sec4-ablation}
+\end{figure}
+
+From visual inspection of the test set, three practical limitation still remains.
+    
+
+First, heavy oxidation along the edges of Sobh\={a}m\d{r}ta causes more binarization merging across neighboring lines, giving the highest 2A split rate in the dataset (2.50\%).
+    
+
+Second, on low-contrast or rippled metal areas (like the left side of Laguna), thin strokes sometimes break into small pieces. Pieces inside a core band still lock correctly as anchors, though detached pieces near a valley can still be misassigned.
+    
+
+Third, global HPP assumes text lines are roughly horizontal after deskewing. Inscriptions with curved text lines, as well as worn stone carvings under angled lighting, are outside the current scope and would need strip-wise projection profiles and gradient-based foreground extraction.
