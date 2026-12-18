@@ -1,0 +1,429 @@
+\section{Theoretical Foundation}
+\label{sec:theory}
+
+\subsection{Kawi Script Geometry and Inscription Media}
+\label{subsec:kawi-geometry}
+
+Kawi is a Br\={a}hm\={i}-derived \emph{abugida} used in Java and Maritime Southeast Asia from the 8th to the 15th century, and it is encoded in Unicode~15.0 at \texttt{U+11F00--U+11F5F}~\cite{perdana2020kawi,unicode2022v15,decasparis1975}. Each base consonant (\emph{aksara}) has an inherent vowel \emph{a}, which can be changed or muted using diacritical marks (\emph{sandhangan}). Consonant clusters are written by putting a stacked consonant (\emph{pasangan}) under the previous one, as can be seen in \emph{svasti} and \emph{Indra} in Table~\ref{tab:kawi-aksara}.
+
+A line of Kawi text can be divided into three vertical zones. The core zone is the main horizontal band, where base consonants and independent vowels sit. Above it are the upper \emph{sandhangan} (\emph{wulu}, \emph{pepet}, \emph{anusvara}, \emph{candrabindu}, \emph{repha}), and they are often written a bit apart from their base consonant. Below-base vowel signs (\emph{suku}, \emph{cakra keret}) and stacked \emph{pasangan} hang down into the gap between lines, which we call the lower zone.
+
+The main \emph{sandhangan} and their zones are listed in Table~\ref{tab:kawi-sandhangan}. In practice, the lower zone of line~$k$ and the upper zone of line~$k+1$ often share the same rows (Fig.~\ref{fig:kawi-3zone}). So if we cut with a straight horizontal line, tall glyphs get sliced and some floating diacritics end up in the wrong line.
+
+\begin{table}[t]
+\centering
+\caption{Representative Kawi Base \emph{Aksara}, Independent Vowels, and Stacked Conjuncts (\emph{Pasangan})}
+\label{tab:kawi-aksara}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}l *{4}{c}@{}}
+\toprule
+\textbf{Category} & \multicolumn{4}{c}{\textbf{Examples (Glyph, Translit., Code Point)}} \\
+\midrule
+Base consonants
+  & \kawicell{𑼒}{ka}{11F12}
+  & \kawicell{𑼡}{ta}{11F21}
+  & \kawicell{𑼦}{pa}{11F26}
+  & \kawicell{𑼱}{sa}{11F31} \\[3pt]
+Indep.\ vowels
+  & \kawicell{𑼄}{a}{11F04}
+  & \kawicell{𑼆}{i}{11F06}
+  & \kawicell{𑼈}{u}{11F08}
+  & \kawicell{𑼎}{e}{11F0E} \\[3pt]
+\midrule
+\multicolumn{5}{@{}l@{}}{\textbf{Stacked \emph{pasangan} and multi-zone word examples}} \\[2pt]
+\multicolumn{2}{@{}l}{\emph{svasti} (2 clusters, upper \emph{wulu})}
+  & \multicolumn{3}{c@{}}{\raisebox{0pt}[3.8ex][2.5ex]{\large\kawi{𑼱𑽂𑼮𑼱𑽂𑼡𑼶}}\;\;{\tiny\texttt{31 42 2E 31 42 21 36}}} \\
+\multicolumn{2}{@{}l}{\emph{Indra} (3-level \emph{ndra} stack)}
+  & \multicolumn{3}{c@{}}{\raisebox{0pt}[3.8ex][2.5ex]{\large\kawi{𑼆𑼥𑽂𑼣𑽂𑼬}}\;\;{\tiny\texttt{06 25 42 23 42 2C}}} \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\begin{minipage}{\columnwidth}
+\scriptsize\emph{Note:} Rendered with Noto Sans Kawi. Bottom rows omit the \texttt{11F} prefix; \texttt{11F42} is the Kawi conjoiner forming stacked \emph{pasangan}~\cite{unicode2022v15}.
+\end{minipage}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Kawi \emph{Sandhangan} (Diacritics) by Traditional Name and Spatial Zone (Illustrated on \emph{ka}, \texttt{11F12})}
+\label{tab:kawi-sandhangan}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l c l c l@{}}
+\toprule
+\textbf{Name} & \textbf{Glyph} & \textbf{Translit.} & \textbf{Code} & \textbf{Zone} \\
+\midrule
+\emph{Wulu} (short / long) & \raisebox{-0.2ex}{\kawi{𑼒𑼶}}\;/\;\raisebox{-0.2ex}{\kawi{𑼒𑼷}} & \emph{ki} / \emph{k\={\i}} & \texttt{11F36/37} & Upper \\
+\emph{Pepet} & \raisebox{-0.2ex}{\kawi{𑼒𑽀}} & \emph{k\u{e}} & \texttt{11F40} & Upper \\
+\emph{Anusvara} & \raisebox{-0.2ex}{\kawi{𑼒𑼁}} & \emph{ka\.{m}} & \texttt{11F01} & Upper \\
+\emph{Candrabindu} & \raisebox{-0.2ex}{\kawi{𑼒𑼀}} & \emph{ka\~{m}} & \texttt{11F00} & Upper \\
+\emph{Repha} & \raisebox{-0.2ex}{\kawi{𑼂𑼒}} & \emph{rka} & \texttt{11F02} & Upper \\
+\midrule
+\emph{Suku} (short / long) & \raisebox{-0.2ex}{\kawi{𑼒𑼸}}\;/\;\raisebox{-0.2ex}{\kawi{𑼒𑼹}} & \emph{ku} / \emph{k\={u}} & \texttt{11F38/39} & Lower \\
+\emph{Cakra keret} & \raisebox{-0.2ex}{\kawi{𑼒𑼺}} & \emph{k\d{r}} & \texttt{11F3A} & Lower \\
+\midrule
+\emph{Taling} & \raisebox{-0.2ex}{\kawi{𑼒𑼾}} & \emph{ke} & \texttt{11F3E} & Left \\
+\emph{Tarung} & \raisebox{-0.2ex}{\kawi{𑼒𑼴}} & \emph{k\={a}} & \texttt{11F34} & Right \\
+\emph{Taling tarung} & \raisebox{-0.2ex}{\kawi{𑼒𑼾𑼴}} & \emph{ko} & \texttt{3E+34} & Left+Right \\
+\emph{Visarga} & \raisebox{-0.2ex}{\kawi{𑼒𑼃}} & \emph{ka\d{h}} & \texttt{11F03} & Right \\
+\emph{Pangkon} (killer) & \raisebox{-0.2ex}{\kawi{𑼒𑽁}} & \emph{k$\cdot$} & \texttt{11F41} & Right/Lower \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+  \node[anchor=south west, inner sep=0] (img) at (0,0)
+    {\includegraphics[width=0.77\columnwidth]{figures/kawi_3zone_crop.png}};
+  \begin{scope}[x={(img.south east)}, y={(img.north west)}]
+    \fill[blue!35, opacity=0.22] (0,0.61) rectangle (1,0.81);
+    \fill[teal!40, opacity=0.22] (0,0.195) rectangle (1,0.39);
+    \fill[orange!45, opacity=0.18] (0,0.39) rectangle (1,0.61);
+    \draw[red!85!black, densely dashed, line width=0.95pt] (0,0.49) -- (1,0.49);
+    \node[fill=white, fill opacity=0.85, text opacity=1, inner sep=1.2pt,
+          font=\tiny\bfseries, text=red!80!black, anchor=east]
+          at (0.99,0.52) {Naive HPP cut};
+    \draw[decorate, decoration={brace, amplitude=2.5pt}, blue!75!black, thick]
+      (1.02,0.97) -- (1.02,0.815)
+      node[midway, right=3pt, font=\tiny, align=left, text=black] {Upper\\\emph{sandhangan}};
+    \draw[decorate, decoration={brace, amplitude=2.5pt}, blue!75!black, thick]
+      (1.02,0.805) -- (1.02,0.615)
+      node[midway, right=3pt, font=\tiny, align=left, text=black] {Line $k$\\core};
+    \draw[decorate, decoration={brace, amplitude=2.5pt}, orange!80!black, thick]
+      (1.02,0.605) -- (1.02,0.395)
+      node[midway, right=3pt, font=\tiny, align=left, text=black] {Lower $k$ +\\upper $k{+}1$};
+    \draw[decorate, decoration={brace, amplitude=2.5pt}, teal!75!black, thick]
+      (1.02,0.385) -- (1.02,0.20)
+      node[midway, right=3pt, font=\tiny, align=left, text=black] {Line $k{+}1$\\core};
+  \end{scope}
+\end{tikzpicture}
+\caption{Three zones of Kawi text on a two-line crop of Prasasti Maribong (KERN~E55). The red dashed line is a straight horizontal cut. It slices through the \emph{pasangan} of line~$k$ and the \emph{sandhangan} of line~$k+1$ that share the same rows.}
+\label{fig:kawi-3zone}
+\end{figure}
+
+How an inscription looks in a photo depends a lot on its medium and on how it was recorded~\cite{griffiths2020mano,griffiths2025earliest}. Stone carvings are shallow and worn, so the contrast is low. Bronze and copper plates usually have sharper grooves. Their problem is the lighting: oxidation (patina), bent surfaces, and glare make some parts brighter than others. An \emph{estampage} is a paper rubbing where ink is applied over the raised surface and the grooves stay un-inked. The text is easier to read this way. However, the strokes become bright on a dark background (the opposite of metal plates), and a pale paper margin is usually left around the inked area.
+
+% -------------------------------------------------------------------------
+\subsection{Color Space Representation and Morphological Background Normalization}
+\label{subsec:morph-bg}
+
+On a red rubbing, the cream strokes and the red ink have almost the same brightness, so a normal RGB-to-grayscale conversion gives them similar gray levels. CIELAB splits a color into lightness ($L^*$) and two color axes, $a^*$ (green--red) and $b^*$ (blue--yellow)~\cite{gonzalez2018}. For red ink, $a^*$ is high on the ink and low on the strokes. In this channel the strokes become dark on a bright background, which is the same polarity as the carved grooves on metal plates.
+
+Carved strokes are only a few pixels wide. Lighting changes, patina, and faded ink spread over much larger areas of the plate, and grayscale morphology can make use of this size difference~\cite{gonzalez2018,haralick1987}. For a grayscale image $I(x,y)$ and a flat disk structuring element $S_r$ of radius $r$, grayscale dilation ($\oplus$) and erosion ($\ominus$) are defined as
+\begin{align}
+    (I \oplus S_r)(x,y) &= \max_{(u,v) \in S_r} I(x-u, y-v), \label{eq:dilation} \\
+    (I \ominus S_r)(x,y) &= \min_{(u,v) \in S_r} I(x+u, y+v). \label{eq:erosion}
+\end{align}
+With dilation, bright regions grow and any dark groove narrower than $S_r$ is filled. Erosion shrinks the bright regions again, so the grooves become wider (Fig.~\ref{fig:morph-ops}). Applying erosion right after dilation is called morphological closing:
+\begin{equation}
+    (I \bullet S_r)(x,y) = \big((I \oplus S_r) \ominus S_r\big)(x,y).
+    \label{eq:closing}
+\end{equation}
+The closed image is roughly what the plate would look like without any strokes, since the narrow grooves are filled and the outer edges stay in place (Fig.~\ref{fig:blackhat}). If we subtract the original image from it, we get the morphological black-hat transform:
+\begin{equation}
+    I_{\mathrm{bh}}(x,y) = (I \bullet S_r)(x,y) - I(x,y).
+    \label{eq:blackhat}
+\end{equation}
+Since $I \bullet S_r \ge I$, the value of $I_{\mathrm{bh}}(x,y)$ is never negative. It stays near zero on the background and only becomes large on narrow dark strokes.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.64, every node/.style={font=\scriptsize}]
+  \begin{scope}[xshift=0cm]
+    \fill[gray!65] (0,0) rectangle (2.6,2.0);
+    \fill[blue!22] (0.55,0.40) rectangle (2.05,1.60);
+    \fill[gray!85] (1.18,0.58) rectangle (1.42,1.42);
+    \draw[gray!75, thin] (0,0) rectangle (2.6,2.0);
+    \node[below=2pt, align=center] at (1.3,0) {\textbf{Original} $I$\\{\tiny surface + dark groove}};
+  \end{scope}
+
+  \begin{scope}[xshift=3.15cm]
+    \fill[gray!65] (0,0) rectangle (2.6,2.0);
+    \fill[blue!22, rounded corners=5pt] (0.25,0.12) rectangle (2.35,1.88);
+    \draw[blue!75!black, dotted, thick] (0.55,0.40) rectangle (2.05,1.60);
+    \draw[red!75!black, densely dashed, thin] (1.18,0.58) rectangle (1.42,1.42);
+    \draw[gray!75, thin] (0,0) rectangle (2.6,2.0);
+    \node[below=2pt, align=center] at (1.3,0) {\textbf{Dilation} $I\oplus S_r$\\{\tiny fills groove, bloats edge}};
+  \end{scope}
+
+  \begin{scope}[xshift=6.30cm]
+    \fill[gray!65] (0,0) rectangle (2.6,2.0);
+    \fill[blue!22] (0.80,0.65) rectangle (0.96,1.35);
+    \fill[blue!22] (1.64,0.65) rectangle (1.80,1.35);
+    \draw[blue!75!black, dotted, thick] (0.55,0.40) rectangle (2.05,1.60);
+    \draw[gray!75, thin] (0,0) rectangle (2.6,2.0);
+    \node[below=2pt, align=center] at (1.3,0) {\textbf{Erosion} $I\ominus S_r$\\{\tiny shrinks edge, widens gap}};
+  \end{scope}
+
+  \begin{scope}[xshift=9.45cm]
+    \fill[gray!65] (0,0) rectangle (2.6,2.0);
+    \fill[blue!22] (0.55,0.40) rectangle (2.05,1.60);
+    \draw[blue!75!black, dotted, thick] (0.55,0.40) rectangle (2.05,1.60);
+    \draw[red!75!black, densely dashed, thin] (1.18,0.58) rectangle (1.42,1.42);
+    \draw[gray!75, thin] (0,0) rectangle (2.6,2.0);
+    \node[below=2pt, align=center] at (1.3,0) {\textbf{Closing} $I\bullet S_r$\\{\tiny groove filled, edge kept}};
+  \end{scope}
+\end{tikzpicture}
+\caption{Dilation, erosion, and closing on a bright surface (blue) with a narrow dark groove (dark gray). The dotted line is the original boundary. After closing ($I \bullet S_r$), the groove is filled and the outer edge is back at its original place.}
+\label{fig:morph-ops}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.90, every node/.style={font=\scriptsize}]
+  \begin{scope}[yshift=2.05cm]
+    \draw[-{Stealth[length=1.6mm]}, gray!70] (0,0) -- (7.4,0) node[right, text=black] {$x$};
+    \draw[-{Stealth[length=1.6mm]}, gray!70] (0,0) -- (0,1.85) node[above, text=black] {Intensity};
+
+    \draw[blue!75!black, thick, smooth] plot coordinates {
+      (0.2,1.45) (0.9,1.38) (1.6,1.28)
+      (1.95,1.22) (2.15,0.42) (2.35,0.40) (2.55,1.16)
+      (3.2,1.08) (4.0,0.96) (4.7,0.88)
+      (4.95,0.85) (5.15,0.20) (5.35,0.22) (5.55,0.82)
+      (6.3,0.78) (7.0,0.82)
+    };
+    \draw[red!80!black, densely dashed, thick, smooth] plot coordinates {
+      (0.2,1.48) (0.9,1.41) (1.6,1.31)
+      (1.95,1.25) (2.25,1.21) (2.55,1.18)
+      (3.2,1.10) (4.0,0.98) (4.7,0.90)
+      (4.95,0.88) (5.25,0.86) (5.55,0.84)
+      (6.3,0.80) (7.0,0.84)
+    };
+    \fill[orange!55, opacity=0.45]
+      (1.95,1.22) -- (2.15,0.42) -- (2.35,0.40) -- (2.55,1.16) -- (2.25,1.21) -- cycle;
+    \fill[orange!55, opacity=0.45]
+      (4.95,0.85) -- (5.15,0.20) -- (5.35,0.22) -- (5.55,0.82) -- (5.25,0.86) -- cycle;
+
+    \node[blue!75!black, anchor=west] at (0.3,1.62) {$I(x)$ (drifting background + dark strokes)};
+    \node[red!80!black, anchor=west] at (3.7,1.34) {$(I \bullet S_r)(x)$ (closing)};
+    \draw[-{Stealth[length=1.3mm]}, red!80!black, thin] (4.3,1.24) -- (4.0,1.01);
+    \node[orange!70!black, font=\tiny] at (2.25,0.16) {Stroke 1};
+    \node[orange!70!black, font=\tiny] at (5.25,0.06) {Stroke 2};
+  \end{scope}
+
+  \draw[-{Stealth[length=1.8mm]}, thick, gray!80!black] (3.6,1.92) -- (3.6,1.42)
+    node[midway, right=3pt, font=\tiny, text=black] {Subtract: $(I \bullet S_r) - I$};
+
+  \begin{scope}[yshift=0cm]
+    \draw[-{Stealth[length=1.6mm]}, gray!70] (0,0) -- (7.4,0) node[right, text=black] {$x$};
+    \draw[-{Stealth[length=1.6mm]}, gray!70] (0,0) -- (0,1.25) node[above, text=black] {$I_{\mathrm{bh}}(x)$};
+    \draw[teal!70!black, thick, smooth] plot coordinates {
+      (0.2,0.03) (1.6,0.03) (1.95,0.04)
+      (2.15,0.80) (2.35,0.81) (2.55,0.04)
+      (4.7,0.03) (4.95,0.04)
+      (5.15,0.66) (5.35,0.64) (5.55,0.04)
+      (7.0,0.03)
+    };
+    \node[teal!70!black, align=center, font=\tiny] at (3.75,0.52)
+      {Flat zero background;\\strokes isolated};
+  \end{scope}
+\end{tikzpicture}
+\caption{Black-hat normalization on a 1D intensity profile. The closing curve ($I \bullet S_r$) goes over the narrow strokes and follows the slow background drift, so only the strokes are left after subtracting $I(x)$.}
+\label{fig:blackhat}
+\end{figure}
+
+% -------------------------------------------------------------------------
+\subsection{Local Adaptive Thresholding}
+\label{subsec:thresholding}
+
+In order to separate foreground strokes from the background, one of the technique that we can use is binarization. Otsu's method picks one global threshold $T_{\mathrm{Otsu}}$ that maximizes the between-class variance $\sigma_B^2(T)$ of the intensity histogram~\cite{otsu1979}. We only use it for rough region-of-interest (ROI) separation, for example to find where the plate or inked sheet ends and the margin begins. For the strokes it fails as soon as the lighting changes across the surface (Fig.~\ref{fig:otsu-sauvola}).
+
+Sauvola's local adaptive thresholding~\cite{sauvola2000} computes a per-pixel cutoff $T(x,y)$ inside a $w \times w$ window $\Omega_w$ centered at $(x,y)$:
+\begin{align}
+    \mu_w(x,y) &= \frac{1}{w^2}\sum_{(u,v)\in\Omega_w} I_{\mathrm{enh}}(u,v), \label{eq:local-mean} \\
+    \sigma_w(x,y) &= \sqrt{\frac{1}{w^2}\sum_{(u,v)\in\Omega_w} \big(I_{\mathrm{enh}}(u,v) - \mu_w(x,y)\big)^2}, \label{eq:local-std} \\
+    T(x,y) &= \mu_w(x,y)\left[1 + k\left(\frac{\sigma_w(x,y)}{R} - 1\right)\right], \label{eq:sauvola}
+\end{align}
+where $R$ is the dynamic range of $\sigma_w$ and $k \in (0,1)$ controls sensitivity. The term in brackets is what makes it adaptive. When the window only has flat background, $\sigma_w \ll R$ and $T(x,y)$ ends up below the local mean, so small noise stays as background. A window with a stroke inside has $\sigma_w$ close to $R$, and $T(x,y)$ gets close to $\mu_w(x,y)$ (Fig.~\ref{fig:otsu-sauvola}). Finally, a pixel is set as foreground ($B(x,y)=1$) when $I_{\mathrm{enh}}(x,y) < T(x,y)$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.90, every node/.style={font=\scriptsize}]
+  \draw[-{Stealth[length=1.6mm]}, gray!70] (0,0) -- (7.5,0) node[right, text=black] {$x$};
+  \draw[-{Stealth[length=1.6mm]}, gray!70] (0,0) -- (0,2.25) node[above, text=black] {Intensity};
+
+  \draw[blue!75!black, thick, smooth] plot coordinates {
+    (0.2,1.82) (0.8,1.76) (1.25,1.72)
+    (1.45,1.12) (1.65,1.10) (1.85,1.66)
+    (2.5,1.56) (3.0,1.50) (3.25,1.40) (3.5,1.46) (4.0,1.35)
+    (4.6,1.08) (5.05,0.88)
+    (5.25,0.32) (5.45,0.30) (5.65,0.85)
+    (6.3,0.82) (7.1,0.86)
+  };
+
+  \draw[red!80!black, densely dashed, thick] (0.15,0.98) -- (7.2,0.98);
+  \node[red!80!black, anchor=west, font=\tiny\bfseries] at (2.35,0.82) {Global Otsu $T_{\mathrm{Otsu}}$};
+
+  \draw[teal!70!black, thick, smooth] plot coordinates {
+    (0.2,1.44) (0.9,1.42) (1.3,1.50) (1.65,1.52) (2.0,1.42)
+    (2.7,1.22) (3.4,1.16) (4.1,1.06)
+    (4.7,0.82) (5.1,0.74) (5.45,0.72) (5.8,0.70)
+    (6.4,0.62) (7.1,0.64)
+  };
+  \node[teal!70!black, anchor=west, font=\tiny\bfseries] at (2.15,1.95) {Sauvola $T(x)$ (adapts to $\mu_w,\sigma_w$)};
+  \draw[-{Stealth[length=1.2mm]}, teal!70!black, thin] (2.9,1.85) -- (2.6,1.30);
+
+  \node[red!75!black, font=\tiny, align=center] at (1.15,0.46) {Otsu misses\\bright-side $S_1$};
+  \draw[-{Stealth[length=1.1mm]}, red!75!black, thin] (1.35,0.68) -- (1.55,1.06);
+  \node[red!75!black, font=\tiny, align=center] at (6.55,1.38) {Otsu flags\\dark patina};
+  \draw[-{Stealth[length=1.1mm]}, red!75!black, thin] (6.55,1.18) -- (6.55,0.90);
+  \node[blue!75!black, font=\tiny] at (5.45,0.12) {$S_2$};
+  \node[gray!65!black, font=\tiny] at (3.45,1.62) {grain};
+\end{tikzpicture}
+\caption{Thresholding a 1D profile with uneven lighting. The Otsu cutoff $T_{\mathrm{Otsu}}$ (red dashed) is one value for the whole row, so it misses $S_1$ on the bright side and takes the dark patina on the right as a stroke. Sauvola's $T(x)$ (teal) moves with the local $\mu_w$ and $\sigma_w$ and catches both strokes.}
+\label{fig:otsu-sauvola}
+\end{figure}
+
+% -------------------------------------------------------------------------
+\subsection{Horizontal Projection Profiles, Gaussian Smoothing, and Core-Filtered HPP}
+\label{subsec:hpp}
+
+For a binary image $B(x,y) \in \{0,1\}$ of size $H \times W$ rotated by angle $\theta$, the Horizontal Projection Profile (HPP) sums foreground pixels in each row~\cite{likforman2007}:
+\begin{equation}
+    H_\theta(y) = \sum_{x=0}^{W-1} B_\theta(x,y), \qquad y \in \{0, \dots, H-1\}.
+    \label{eq:hpp}
+\end{equation}
+If the text lines are perfectly horizontal, the profile has tall peaks at the lines and deep valleys between them. Even a small tilt mixes neighboring rows and the curve gets flatter, so the angle with the largest profile variance is taken as the skew angle $\theta^*$~\cite{postl1986}:
+\begin{equation}
+    \theta^* = \arg\max_{\theta \in [-\theta_{\max}, \theta_{\max}]} \frac{1}{H}\sum_{y=0}^{H-1} \Big(H_\theta(y) - \bar{H}_\theta\Big)^2,
+    \label{eq:deskew}
+\end{equation}
+where $\bar{H}_\theta$ is the mean row sum.
+
+For Kawi, the raw HPP is messy. Floating \emph{sandhangan}, lower \emph{pasangan}, and blobs that touch across lines fill up the valleys and add small extra peaks. The same issue is also reported for other Southeast Asian Brahmic manuscripts~\cite{kesiman2018benchmark}. The core-filtered HPP $H_{\mathrm{core}}(y)$ only counts components whose height $h_i$ is close to the base-glyph height $h_m$:
+\begin{equation}
+    \mathcal{C}_{\mathrm{body}} = \big\{\, c_i \in \mathcal{C} \;\big|\; \alpha_{\min} h_m \le h_i \le \alpha_{\max} h_m \,\big\}.
+    \label{eq:core-filter}
+\end{equation}
+Small diacritics ($h_i < \alpha_{\min} h_m$) and tall multi-line blobs ($h_i > \alpha_{\max} h_m$) are left out, so it is mostly base \emph{aksara} that get counted. The profile is then smoothed with a 1D Gaussian kernel:
+\begin{align}
+    \tilde{H}(y) &= (H_{\mathrm{core}} * G_{\sigma_h})(y), \label{eq:gauss-hpp} \\
+    G_{\sigma_h}(u) &= \frac{1}{\sqrt{2\pi}\,\sigma_h}\exp\!\left(-\frac{u^2}{2\sigma_h^2}\right). \label{eq:gauss-kernel}
+\end{align}
+In Fig.~\ref{fig:hpp-compare}, both profiles are placed next to a snippet of Prasasti Maribong (KERN~E55). After filtering and smoothing there are six clear peaks and five valleys, one for each line and each gap.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+  \node[anchor=south west, inner sep=0] (strip) at (0,0)
+    {\includegraphics[width=0.45\columnwidth, height=4.35cm]{figures/maribong_hpp_strip.png}};
+  \draw[gray!60, thin] (strip.south west) rectangle (strip.north east);
+  \begin{scope}[x={(strip.south east)}, y={(strip.north west)}]
+    \foreach \v in {123, 211, 295, 375, 446} {
+      \pgfmathsetmacro{\yn}{1.0 - \v/556.0}
+      \draw[red!80!black, densely dashed, line width=0.5pt] (0,\yn) -- (1,\yn);
+    }
+  \end{scope}
+  \node[below=2pt, font=\tiny] at (strip.south) {Maribong (KERN E55)};
+
+  \begin{axis}[
+      at={(strip.south east)},
+      anchor=south west,
+      xshift=0.18cm,
+      scale only axis,
+      width=0.46\columnwidth,
+      height=4.35cm,
+      y dir=reverse,
+      xmin=0, xmax=1.08,
+      ymin=0, ymax=556,
+      yticklabels={},
+      xlabel={\tiny Norm.\ Projection},
+      tick label style={font=\tiny},
+      grid=major,
+      grid style={gray!20},
+      legend columns=3,
+      legend style={
+        at={(0.22,1.03)}, anchor=south,
+        font=\tiny, fill=white, draw=gray!50,
+        inner sep=1.2pt, /tikz/every even column/.append style={column sep=3pt}
+      },
+  ]
+    \addplot[color=gray!65, line width=0.6pt]
+      table[x=raw_norm, y=y] {figures/hpp_real.dat};
+    \addlegendentry{Raw $H(y)$}
+
+    \addplot[color=blue!70!black, line width=1.1pt]
+      table[x=core_norm, y=y] {figures/hpp_real.dat};
+    \addlegendentry{Core $\tilde{H}(y)$}
+
+    \addplot[only marks, mark=*, mark size=1.6pt, color=red!80!black]
+      coordinates {
+        (0.4707, 82) (1.0000, 169) (0.9629, 251)
+        (0.9579, 335) (0.6760, 413) (0.6575, 492)
+      };
+    \addlegendentry{Peaks}
+
+    \addplot[red!70!black, densely dashed, line width=0.5pt, forget plot] coordinates {(0,123) (1.08,123)};
+    \addplot[red!70!black, densely dashed, line width=0.5pt, forget plot] coordinates {(0,211) (1.08,211)};
+    \addplot[red!70!black, densely dashed, line width=0.5pt, forget plot] coordinates {(0,295) (1.08,295)};
+    \addplot[red!70!black, densely dashed, line width=0.5pt, forget plot] coordinates {(0,375) (1.08,375)};
+    \addplot[red!70!black, densely dashed, line width=0.5pt, forget plot] coordinates {(0,446) (1.08,446)};
+  \end{axis}
+\end{tikzpicture}
+\caption{Prasasti Maribong (KERN~E55) snippet aligned row by row with its projection profiles: raw HPP (gray) and core-filtered smoothed HPP (navy), with the six line peaks (red dots) and five valleys (dashed lines).}
+\label{fig:hpp-compare}
+\end{figure}
+
+% -------------------------------------------------------------------------
+\subsection{Connected-Component Analysis and Neighborhood Connectivity}
+\label{subsec:cca}
+
+Connected-Component Labeling (CCL) gives the same label to foreground pixels that touch each other, producing a set of components $\mathcal{C} = \{c_1, \dots, c_N\}$~\cite{he2017ccl}. With components, an \emph{aksara}, \emph{sandhangan}, or \emph{pasangan} can be moved to a line as one whole object, and nothing has to be cut at a valley.
+
+Neighbors around a pixel $p = (x,y)$ are defined using the 4-neighborhood or 8-neighborhood~\cite{gonzalez2018}:
+\begin{align}
+    N_4(p) &= \big\{\,(x \pm 1, y),\; (x, y \pm 1)\,\big\}, \label{eq:n4} \\
+    N_8(p) &= N_4(p) \cup \big\{\,(x \pm 1, y \pm 1)\,\big\}. \label{eq:n8}
+\end{align}
+This choice matters for Kawi because its thin curved strokes often continue diagonally, touching only at pixel corners. 4-connectivity does not count these corner contacts, and one curve falls apart into several pieces (Fig.~\ref{fig:conn}). For this reason we use 8-connectivity.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.42, every node/.style={font=\scriptsize}]
+  \begin{scope}[xshift=0cm]
+    \draw[gray!35, very thin] (0,0) grid (6,5);
+    \fill[red!65!white] (1,1) rectangle (2,2);
+    \fill[red!65!white] (2,1) rectangle (3,2);
+    \fill[orange!80!white] (3,2) rectangle (4,3);
+    \fill[violet!60!white] (4,3) rectangle (5,4);
+    \fill[violet!60!white] (4,4) rectangle (5,5);
+    \draw[gray!55, thin] (0,0) grid (6,5);
+    \draw[black, thick] (1.5,1.5) -- (2.5,1.5);
+    \draw[black, thick] (4.5,3.5) -- (4.5,4.5);
+    \node[red!80!black, fill=white, fill opacity=0.85, text opacity=1, inner sep=0.3pt, font=\tiny\bfseries] at (3.0,2.0) {$\times$};
+    \node[red!80!black, fill=white, fill opacity=0.85, text opacity=1, inner sep=0.3pt, font=\tiny\bfseries] at (4.0,3.0) {$\times$};
+    \node[white, fill=red!65!white, inner sep=0.8pt, font=\tiny\bfseries] at (1.5,1.5) {1};
+    \node[white, fill=red!65!white, inner sep=0.8pt, font=\tiny\bfseries] at (2.5,1.5) {1};
+    \node[white, fill=orange!80!white, inner sep=0.8pt, font=\tiny\bfseries] at (3.5,2.5) {2};
+    \node[white, fill=violet!60!white, inner sep=0.8pt, font=\tiny\bfseries] at (4.5,3.5) {3};
+    \node[white, fill=violet!60!white, inner sep=0.8pt, font=\tiny\bfseries] at (4.5,4.5) {3};
+    \node[below=2pt, align=center] at (3,0) {\textbf{4-Connectivity ($N_4$)}\\{\tiny 3 fragmented components}};
+  \end{scope}
+
+  \begin{scope}[xshift=7.8cm]
+    \draw[gray!35, very thin] (0,0) grid (6,5);
+    \foreach \x/\y in {1/1, 2/1, 3/2, 4/3, 4/4} {
+      \fill[teal!70!white] (\x,\y) rectangle (\x+1,\y+1);
+    }
+    \draw[gray!55, thin] (0,0) grid (6,5);
+    \draw[black, thick] (1.5,1.5) -- (2.5,1.5) -- (3.5,2.5) -- (4.5,3.5) -- (4.5,4.5);
+    \foreach \x/\y in {1/1, 2/1, 3/2, 4/3, 4/4} {
+      \node[white, fill=teal!70!white, inner sep=0.8pt, font=\tiny\bfseries] at (\x+0.5,\y+0.5) {1};
+    }
+    \node[below=2pt, align=center] at (3,0) {\textbf{8-Connectivity ($N_8$)}\\{\tiny 1 intact component}};
+  \end{scope}
+\end{tikzpicture}
+\caption{Comparison of 4-connectivity and 8-connectivity on a diagonal stroke fragment.}
+\label{fig:conn}
+\end{figure}
+
+Each 8-connected component $c_i \in \mathcal{C}$ is represented by its bounding box $[x_{i,1}, x_{i,2}] \times [y_{i,1}, y_{i,2}]$ (width $w_i = x_{i,2} - x_{i,1}$, height $h_i = y_{i,2} - y_{i,1}$), pixel area $A_i = |c_i|$, and centroid:
+\begin{equation}
+    (c_{x,i},\, c_{y,i}) = \frac{1}{|c_i|}\sum_{(x,y) \in c_i} (x,\, y).
+    \label{eq:centroid}
+\end{equation}
+Section~\ref{sec:method} uses these values to separate core anchors, split cross-line collisions, and reassign floating \emph{sandhangan}.
