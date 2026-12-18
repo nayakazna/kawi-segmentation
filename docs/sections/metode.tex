@@ -1,0 +1,206 @@
+\section{Methodology}
+\label{sec:method}
+
+The proposed text-line segmentation pipeline runs in four stages using same parameter values across all test images:
+\begin{enumerate}
+    \item Preprocessing and binarization: pick the intensity channel, make a convex ROI mask, normalize lighting with black-hat filtering, and binarize using Sauvola's method.
+    \item Global deskewing: rotate the binary image to maximize HPP variance.
+    \item Core-line localization: estimate base-glyph height $h_m$, compute the core-filtered smoothed HPP, and get line core bands and valleys.
+    \item Sandhangan-aware CC reassignment: split tall cross-line collisions, lock core anchors, reassign floating inter-line components using anchor geometry, and extract masked line strips.
+\end{enumerate}
+
+% -------------------------------------------------------------------------
+\subsection{Dataset and Scale Normalization}
+\label{subsec:dataset}
+
+We test the method on six publicly available Kawi inscriptions with 54 text lines in total, split evenly between three copper plates and three red-ink \emph{estampages} (Table~\ref{tab:dataset}). The copper photos come with patina, glare, and dark carved grooves. The three rubbings from the Leiden Kern Institute have cream strokes on red-ochre ink, pale paper margins, and long Majapahit-style diacritics.
+
+The raw images are between 1,895~px and 3,840~px wide. Any image wider than $W_{\max} = 1800$~px is downscaled with area interpolation (aspect ratio kept), so one structuring-element size and one thresholding window size can be used for every image.
+
+\begin{table}[t]
+\centering
+\caption{Curated Kawi Inscription Dataset (3 Copper Plates + 3 Estampages)}
+\label{tab:dataset}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l l c c l@{}}
+\toprule
+\textbf{Inscription} & \textbf{Media} & \textbf{Raw Size (px)} & \textbf{Lines} & \textbf{Archive / Source} \\
+\midrule
+Pabuharan      & Copper    & $1895\times 650$  & 6  & BL \texttt{Ind Ch 57 f1r} \\
+Sobh\={a}m\d{r}ta & Copper & $1895\times 532$  & 6  & BL \texttt{MSS Jav 106 f2r} \\
+Laguna         & Copper    & $2175\times 1385$ & 10 & NMP / Clave \& Griffiths~\cite{clave2022laguna} \\
+\midrule
+Maribong       & Estampage & $3840\times 1187$ & 6  & Leiden \texttt{KERN E55}~\cite{leiden_kern} \\
+Airkali        & Estampage & $3840\times 1199$ & 9  & Leiden \texttt{KERN E34-vz}~\cite{leiden_kern} \\
+Kwak~I         & Estampage & $3840\times 2450$ & 17 & Leiden \texttt{KERN E6-vz}~\cite{leiden_kern} \\
+\midrule
+\textbf{Total} & \textbf{3 + 3} & --- & \textbf{54} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------------------------------------------------------------
+\subsection{Stage 1: Media-Aware ROI and Adaptive Binarization}
+\label{subsec:stage1}
+
+Each image is first turned into a single channel $I_0(x,y) \in [0,1]$ with dark strokes on a bright background. Copper plates use standard luminance grayscale. For red-ink \emph{estampages} we take the CIELAB $a^*$ channel, where red ink has high values and cream strokes have low values.
+
+Both media have borders around the text (studio backdrop or pale paper frame), and these borders can create false projection peaks. The ROI mask $M_{\mathrm{ROI}}$ has to cover the whole inscribed area, even where wide white strokes split a rubbing into bands or where dark patina on copper looks almost like the backdrop. We first compute a coarse plate mask (Otsu thresholding on $a^*$ for rubbings; corner-background brightness difference, saturation difference, and Sobel gradient magnitude for copper plates), fill small gaps with a $51 \times 51$ structuring element, take the convex hull of the largest region, and erode it inward by $e = \max(12,\lfloor 0.022\min(H,W)\rfloor)$~px. This erosion cuts away plate edges and uneven ink borders.
+
+Pixels outside $M_{\mathrm{ROI}}$ are filled with the interior median intensity of $I_0$ before filtering to prevent border artifacts. After Gaussian smoothing ($\sigma_p = 0.8$~px), we apply the morphological black-hat transform~\eqref{eq:blackhat} with disk radius $r = 12$~px, normalize $I_{\mathrm{bh}}$ by its 99.5th percentile inside $M_{\mathrm{ROI}}$, and invert it to $I_{\mathrm{enh}} = 1 - \mathrm{norm}(I_{\mathrm{bh}})$. We did not use CLAHE~\cite{zuiderveld1994clahe} here, since it boosts the dark copper patina and that patina then turns into large foreground blobs.
+
+Next, we binarize $I_{\mathrm{enh}}$ inside $M_{\mathrm{ROI}}$ using Sauvola thresholding~\eqref{eq:local-mean}--\eqref{eq:sauvola} with $w = 45$~px, $k = 0.25$, and $R$ set to the 99th percentile of $\sigma_w$ inside $M_{\mathrm{ROI}}$. Noise cleanup removes very small noise dots ($A_i < 12$~px) and very large blobs touching the border (exceeding $30\%$ of image width or height, or $3\%$ of ROI area), so small \emph{anusvara} dots and glyphs near plate edges are kept.
+
+% -------------------------------------------------------------------------
+\subsection{Stages 2 and 3: Deskewing and Core-Line Localization}
+\label{subsec:stage23}
+
+Global skew is estimated on $B$ by maximizing HPP variance~\eqref{eq:deskew} in two passes: a coarse search over $[-5^\circ, +5^\circ]$ at $0.5^\circ$ steps, followed by a fine search within $\pm 0.5^\circ$ at $0.1^\circ$ steps. Rotating $B$ and the input image by $\theta^*$ gives deskewed $B^*$ and $I^*$.
+
+Next, we estimate the base-glyph height $h_m$ from the 8-connected components of $B^*$. Only components at single-glyph scale are kept ($A_i \ge 20$, $h_i < 0.18H$, $w_i < 0.15W$). They are sorted by height $h_{(1)} \le \dots \le h_{(M)}$, and $h_m$ is their area-weighted median:
+\begin{equation}
+    h_m = h_{(j^*)},\;\;
+    j^* = \min\!\left\{ j \;\middle|\; \sum_{t=1}^{j} A_{(t)} \ge \frac{1}{2}\sum_{t=1}^{M} A_{(t)} \right\}.
+    \label{eq:hm}
+\end{equation}
+The area weighting is needed because small \emph{sandhangan} can outnumber the base consonants. A plain median would follow the many small marks, and a mean would be pulled up by merged blobs. Base consonants still cover most of the foreground area, so \eqref{eq:hm} lands on their height.
+
+The core bands and valleys come next. The core subset $\mathcal{C}_{\mathrm{body}}$ is built via \eqref{eq:core-filter} with $\alpha_{\min} = 0.45$, $\alpha_{\max} = 1.65$, and $w_i < 0.25W$. Average line spacing $\Delta y$ is taken from the first non-zero autocorrelation peak of a lightly smoothed raw HPP within lag $[1.10\,h_m, 4.0\,h_m]$. The Gaussian scale in \eqref{eq:gauss-hpp} is bounded by both $h_m$ and $\Delta y$, otherwise tightly spaced plates like the 17-line Kwak~I get over-smoothed:
+\begin{equation}
+    \sigma_h = \max\!\big(2.5,\; \min(0.22\,h_m,\; 0.16\,\Delta y)\big).
+    \label{eq:sigmah}
+\end{equation}
+Peaks $\{y_1 < \dots < y_K\}$ of $\tilde{H}(y)$ are found using minimum distance $0.62\,\Delta y$ and minimum prominence and height $0.15\max\tilde{H}$. Each core band $[y_k^{\mathrm{top}}, y_k^{\mathrm{bot}}]$ is set to the half-maximum width of peak~$y_k$, clamped to $y_k \pm \min(0.48\,h_m, 0.30\,\Delta y)$, and each valley is $v_k = \arg\min_{y \in [y_k, y_{k+1}]} \tilde{H}(y)$.
+
+% -------------------------------------------------------------------------
+\subsection{Stage 4: Sandhangan-Aware CC Reassignment and Masked Extraction}
+\label{subsec:stage4}
+
+All foreground components in $\mathcal{C}$ are put back and grouped into three roles (Algorithm~\ref{alg:reassign}).
+
+The first step is a local split of cross-line touching components. A component $c_i$ is marked as a vertical collision only if $h_i > 1.65\,h_m$ and it crosses into two neighboring core bands ($y_{i,1} < y_k^{\mathrm{bot}}$ and $y_{i,2} > y_{k+1}^{\mathrm{top}}$), such as a lower \emph{pasangan} touching the \emph{wulu} below it. Inside the valley window $W_k$ around $v_k$, we compute the local row sum $h_{c_i}(y)$ of $c_i$ alone and cut it with a 2-pixel horizontal slit at its narrowest row:
+\begin{equation}
+    y_{\mathrm{split}}^* = \arg\min_{y \in W_k}\Big(h_{c_i}(y) + \gamma\,|y - v_k|\Big),
+    \label{eq:split}
+\end{equation}
+with $\gamma = 0.25$, then re-label the resulting pieces. Tall glyphs that do not cross into a neighboring core band are left uncut.
+
+Second, core anchors $\mathcal{A}_k$ are classified. A component $c_i$ is assigned directly to line~$k$ as a core anchor ($c_i \in \mathcal{A}_k$) if $c_{y,i} \in [y_k^{\mathrm{top}}, y_k^{\mathrm{bot}}]$ or its vertical overlap with band~$k$ satisfies
+\begin{equation}
+    \mathrm{ov}_y(c_i, k) = \frac{\big|[y_{i,1}, y_{i,2}] \cap [y_k^{\mathrm{top}}, y_k^{\mathrm{bot}}]\big|}{h_i} \ge 0.30.
+    \label{eq:ovy}
+\end{equation}
+Core \emph{aksara} are locked into $\mathcal{A}_k$ before any scoring happens. Consonants next to each other on one line do not overlap horizontally, and without this lock the overlap score could pull a base consonant toward the line above or below.
+
+Third, floating \emph{sandhangan} and detached \emph{pasangan} are reassigned. These remaining components $c_i \in \mathcal{C}_{\mathrm{float}}$ sit in the gap between two neighboring lines $m \in \{k, k+1\}$ (or above line~$1$ / below line~$K$). A hanging \emph{pasangan} can have its centroid closer to $y_{k+1}$ even though it belongs to line~$k$, so the centerline distance $|c_{y,i} - y_m|$ is not used as the main cue. Each $c_i$ is matched to the nearest host anchor that is vertically aligned with it, based on the edge-to-edge vertical gap and the horizontal overlap (Fig.~\ref{fig:anchor-geom}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.85, every node/.style={font=\scriptsize}]
+  \fill[blue!10] (0,2.50) rectangle (8.1,3.35);
+  \node[blue!75!black, anchor=west, align=left, font=\tiny\bfseries] at (0.08,2.92) {Line $k$\\core};
+  \fill[teal!10] (0,0.15) rectangle (8.1,1.00);
+  \node[teal!75!black, anchor=west, align=left, font=\tiny\bfseries] at (0.08,0.58) {Line $k{+}1$\\core};
+
+  \draw[blue!75!black, fill=blue!26, thick, rounded corners=1.5pt] (1.35,2.58) rectangle (3.00,3.26);
+  \node[blue!85!black, font=\tiny\bfseries] at (2.175,2.92) {$a_1 \in \mathcal{A}_k$};
+  \draw[blue!60!black, fill=blue!18, rounded corners=1.5pt] (5.30,2.58) rectangle (6.65,3.26);
+  \node[blue!80!black, font=\tiny] at (5.975,2.92) {$a_2 \in \mathcal{A}_k$};
+
+  \draw[teal!75!black, fill=teal!24, thick, rounded corners=1.5pt] (3.45,0.23) rectangle (5.10,0.91);
+  \node[teal!85!black, font=\tiny\bfseries] at (4.275,0.57) {$b_1 \in \mathcal{A}_{k+1}$};
+  \draw[teal!60!black, fill=teal!18, rounded corners=1.5pt] (5.85,0.23) rectangle (7.45,0.91);
+  \node[teal!80!black, font=\tiny] at (6.65,0.57) {$b_2 \in \mathcal{A}_{k+1}$};
+
+  \draw[gray!60, densely dotted, thin] (0,1.75) -- (8.1,1.75)
+    node[pos=0.99, above, font=\tiny, text=gray!65!black, anchor=south east] {Midpoint};
+
+  \draw[orange!85!black, fill=orange!32, thick, rounded corners=1.5pt] (1.50,1.48) rectangle (2.85,2.24);
+  \node[orange!70!black, font=\tiny\bfseries] at (2.175,1.86) {$c_i$ (\emph{pasangan})};
+
+  \draw[{Stealth[length=1.2mm]}-{Stealth[length=1.2mm]}, blue!80!black, thick]
+    (2.175,2.25) -- (2.175,2.57);
+  \node[blue!80!black, right=2pt, font=\tiny\bfseries] at (2.22,2.41) {$g_v(c_i,a_1)$};
+
+  \draw[blue!70!black, densely dashed, thin] (1.50,2.24) -- (1.50,2.58) (2.85,2.24) -- (2.85,2.58);
+  \draw[{Stealth[length=1.1mm]}-{Stealth[length=1.1mm]}, orange!80!black, thin]
+    (1.50,1.32) -- (2.85,1.32) node[midway, below=1pt, font=\tiny] {$\mathrm{ov}_x(c_i,a_1)=1$};
+
+  \draw[{Stealth[length=1.2mm]}-{Stealth[length=1.2mm]}, red!75!black, thin]
+    (2.87,1.48) -- (3.43,1.48) node[midway, above=1pt, font=\tiny] {$g_x$};
+  \draw[{Stealth[length=1.2mm]}-{Stealth[length=1.2mm]}, red!75!black, thin]
+    (3.45,0.92) -- (3.45,1.47) node[midway, right=2pt, font=\tiny] {$g_v(c_i,b_1)$};
+
+  \draw[purple!80!black, fill=purple!26, thick, rounded corners=1.5pt] (6.20,1.18) rectangle (7.05,1.56);
+  \node[purple!85!black, font=\tiny\bfseries] at (6.625,1.37) {\emph{wulu}};
+  \draw[{Stealth[length=1.1mm]}-{Stealth[length=1.1mm]}, teal!80!black, thick]
+    (6.625,0.92) -- (6.625,1.17);
+  \node[teal!80!black, left=2pt, align=right, font=\tiny] at (6.16,1.25) {small $g_v$,\\$\mathrm{ov}_x{=}1$};
+\end{tikzpicture}
+\caption{Anchor-association geometry between two lines. Based on $g_v$ and $\mathrm{ov}_x$, the hanging \emph{pasangan} $c_i$ goes to line~$k$ and the floating \emph{wulu} goes to line~$k+1$.}
+\label{fig:anchor-geom}
+\end{figure}
+
+For each anchor $a \in \mathcal{A}_m$ within horizontal range $|c_{x,i} - c_{x,a}| \le 2.5\,h_m$, we compute the edge-to-edge vertical gap $g_v$, horizontal overlap $\mathrm{ov}_x$, and normalized horizontal gap $g_x$:
+\begin{align}
+    g_v(c_i, a) &=
+    \begin{cases}
+        \max(0,\, y_{i,1} - y_{a,2}), & c_{y,i} \ge c_{y,a}, \\
+        \max(0,\, y_{a,1} - y_{i,2}), & c_{y,i} < c_{y,a},
+    \end{cases} \label{eq:gv} \\
+    \mathrm{ov}_x(c_i, a) &= \frac{\big|[x_{i,1}, x_{i,2}] \cap [x_{a,1}, x_{a,2}]\big|}{w_i}, \label{eq:ovx} \\
+    g_x(c_i, a) &= \frac{\max(0,\, x_{i,1} - x_{a,2},\; x_{a,1} - x_{i,2})}{h_m}. \label{eq:gx}
+\end{align}
+The pairwise association cost and assigned line $\ell^*(c_i)$ are
+\begin{align}
+    J_{\mathrm{pair}}(c_i, a) &= w_v\frac{g_v(c_i,a)}{h_m} + w_x\big(1 - \mathrm{ov}_x(c_i,a) + g_x(c_i,a)\big) \nonumber \\
+    &\quad + w_c\frac{|c_{x,i} - c_{x,a}|}{h_m}, \label{eq:jpair} \\
+    \ell^*(c_i) &= \arg\min_{m \in \{k, k+1\}} \;\min_{a \in \mathcal{A}_m} J_{\mathrm{pair}}(c_i, a), \label{eq:assign}
+\end{align}
+with $(w_v, w_x, w_c) = (1.0, 0.7, 0.1)$, which gives more weight to vertical distance and horizontal host alignment than to centroid alignment.
+
+\begin{algorithm}[t]
+\caption{Sandhangan-Aware CC Reassignment (Stage~4)}
+\label{alg:reassign}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Deskewed mask $B^*$, core bands $\{[y_k^{\mathrm{top}}, y_k^{\mathrm{bot}}]\}_{k=1}^K$, valleys $\{v_k\}$, base height $h_m$
+\Ensure Line label $\ell(c_i) \in \{1,\dots,K\}$ for every component $c_i$
+\State Extract 8-connected components $\mathcal{C}$ from $B^*$
+\ForAll{$c_i \in \mathcal{C}$ with $h_i > 1.65\,h_m$} \Comment{Optional 2A split}
+  \If{$c_i$ crosses into adjacent core bands $k$ and $k+1$}
+    \State Compute $y_{\mathrm{split}}^*$ via \eqref{eq:split} and cut $c_i$ along $y_{\mathrm{split}}^*$
+  \EndIf
+\EndFor
+\State Re-extract 8-connected components $\mathcal{C}$ if any split occurred
+\State Initialize anchor sets $\mathcal{A}_1, \dots, \mathcal{A}_K \gets \emptyset$ and $\mathcal{C}_{\mathrm{float}} \gets \emptyset$
+\ForAll{$c_i \in \mathcal{C}$}
+  \If{$c_{y,i} \in [y_k^{\mathrm{top}}, y_k^{\mathrm{bot}}]$ or $\mathrm{ov}_y(c_i,k) \ge 0.30$ for best $k$}
+    \State $\ell(c_i) \gets k$;\; $\mathcal{A}_k \gets \mathcal{A}_k \cup \{c_i\}$
+  \Else
+    \State $\mathcal{C}_{\mathrm{float}} \gets \mathcal{C}_{\mathrm{float}} \cup \{c_i\}$
+  \EndIf
+\EndFor
+\ForAll{$c_i \in \mathcal{C}_{\mathrm{float}}$}
+  \State Find neighboring line(s) $m \in \{k, k+1\}$ around $c_{y,i}$
+  \State Assign $\ell(c_i) \gets \ell^*(c_i)$ via \eqref{eq:gv}--\eqref{eq:assign} over local anchors in $\mathcal{A}_m$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+Finally, each line is extracted with its component mask $M_k = \bigcup_{\ell(c_i)=k} c_i$. We crop $I^*$ to the padded bounding box of $M_k$. Pixels of other lines $M_{j \ne k}$, slightly dilated with a $3\times 3$ element, are painted over with the local median background color, so strokes from neighboring lines do not show up in the strip.
+
+% -------------------------------------------------------------------------
+\subsection{Baselines and Evaluation Protocol}
+\label{subsec:eval-protocol}
+
+We compare between three segmentation methods on the same deskewed binary masks $B^*$ from Stages~1--3:
+\begin{enumerate}
+    \item Baseline~1 (Naive HPP): straight horizontal cuts at valleys $v_k$.
+    \item Baseline~2 (HPP + Centroid CC): whole-component assignment to the nearest peak $\arg\min_k |c_{y,i} - y_k|$.
+    \item Proposed (Sandhangan-Aware CC + 2A Split): Stage~4 reassignment and masked extraction (Algorithm~\ref{alg:reassign}).
+\end{enumerate}
+
+We check four metrics across the six inscriptions: (i)~line count accuracy ($K$ versus ground-truth $K_{\mathrm{GT}}$), (ii)~glyph-slicing rate (components crossed by straight cuts $y_{i,1} < v_k < y_{i,2}$ versus targeted 2A splits), (iii)~reassignment difference (floating components assigned differently from Baseline~2), and (iv)~visual check of extracted masked line strips to see if \emph{sandhangan} are kept and neighboring strokes are removed.
